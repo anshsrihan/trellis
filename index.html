@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#143a36" />
+    <meta name="description" content="Trellis, a local-first personal money tracker." />
+    <title>Trellis — your money, in view</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="styles.css?v=2" />
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Primary navigation">
+        <a class="brand" href="#overview" aria-label="Trellis home">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Trellis</span>
+        </a>
+
+        <nav class="side-nav">
+          <button class="nav-item active" data-view="overview"><span class="nav-icon">⌂</span>Overview</button>
+          <button class="nav-item" data-view="activity"><span class="nav-icon">↕</span>Activity</button>
+          <button class="nav-item" data-view="budgets"><span class="nav-icon">◒</span>Budgets</button>
+          <button class="nav-item" data-view="insights"><span class="nav-icon">⌁</span>Insights</button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <button class="nav-item muted" data-action="open-settings"><span class="nav-icon">⚙</span>Settings</button>
+          <div class="private-note"><span>⌁</span><p>Private by default<br><small>Stored on this device</small></p></div>
+          <button class="profile-button" data-action="open-settings"><span class="avatar" id="profileAvatar">R</span><span><strong id="profileName">Your account</strong><small id="profileEmail">Personal space</small></span><b>⌄</b></button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="mobile-brand"><span class="brand-mark"><i></i><i></i><i></i></span> Trellis</div>
+          <div class="date-display" id="todayLabel"></div>
+          <div class="topbar-actions">
+            <button class="icon-button" data-action="toggle-theme" aria-label="Toggle theme">◐</button>
+            <button class="avatar top-avatar" id="topAvatar" data-action="open-settings" aria-label="Open settings">R</button>
+          </div>
+        </header>
+
+        <section id="overview" class="view active" aria-labelledby="overview-title">
+          <div class="page-heading split-heading">
+            <div><p class="eyebrow">YOUR FINANCIAL GARDEN</p><h1 id="overview-title">Good morning, <span id="greetingName">friend</span> <span class="sparkle">✦</span></h1><p class="subtle">Here is how your money is growing this month.</p></div>
+            <button class="button primary add-transaction" data-action="open-entry"><span>＋</span> Add transaction</button>
+          </div>
+
+          <section class="balance-hero card">
+            <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+            <div class="hero-content"><p>Available across your accounts</p><h2 id="netBalance">$0.00</h2><div class="balance-change"><span>↗</span><strong id="balanceChange">$0.00</strong><span>from last month</span></div></div>
+            <div class="account-pills" id="accountPills"></div>
+          </section>
+
+          <section class="metrics-grid">
+            <article class="metric-card card"><div class="metric-icon mint">↓</div><div><p>Income</p><h3 id="incomeMetric">$0.00</h3><small class="positive" id="incomeNote">— this month</small></div></article>
+            <article class="metric-card card"><div class="metric-icon coral">↑</div><div><p>Spent</p><h3 id="spendMetric">$0.00</h3><small id="spendNote">— this month</small></div></article>
+            <article class="metric-card card"><div class="metric-icon lilac">⌁</div><div><p>Saved</p><h3 id="savedMetric">$0.00</h3><small class="positive" id="savedNote">— of income</small></div></article>
+          </section>
+
+          <section class="content-grid overview-grid">
+            <article class="card spend-card"><div class="section-title"><div><p class="eyebrow">SPENDING PACE</p><h2>Keep your rhythm</h2></div><button class="text-button" data-nav="insights">Details <span>→</span></button></div>
+              <div class="pace-content"><div class="pace-ring" id="paceRing"><div><strong id="pacePercent">0%</strong><span>of plan</span></div></div><div class="pace-copy"><p id="paceStatement">You are just getting started.</p><small id="paceDetail">Add a budget to set your pace.</small><div class="progress-line"><span id="paceProgress"></span></div></div></div>
+            </article>
+            <article class="card quick-card"><div class="section-title"><div><p class="eyebrow">QUICK CAPTURE</p><h2>Say it simply</h2></div><button class="close-quiet" data-action="open-entry" aria-label="Open new transaction">↗</button></div>
+              <button class="quick-input" data-action="open-entry"><span class="quick-glow">✦</span><span id="quickCaptureExample">“Lunch at Corner Cafe, $16”</span><b>→</b></button><p class="caption" id="quickCaptureHint">Trellis turns a sentence into a clean entry.</p>
+            </article>
+          </section>
+
+          <section class="content-grid lower-grid">
+            <article class="card budget-overview"><div class="section-title"><div><p class="eyebrow">THIS MONTH'S PLAN</p><h2>Budgets in bloom</h2></div><button class="text-button" data-nav="budgets">View all <span>→</span></button></div><div id="overviewBudgets" class="budget-list"></div></article>
+            <article class="card recent-card"><div class="section-title"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Latest entries</h2></div><button class="text-button" data-nav="activity">See all <span>→</span></button></div><div id="recentTransactions" class="transaction-list compact"></div></article>
+          </section>
+        </section>
+
+        <section id="activity" class="view" aria-labelledby="activity-title">
+          <div class="page-heading split-heading"><div><p class="eyebrow">YOUR LEDGER</p><h1 id="activity-title">Activity</h1><p class="subtle">Every little thing, easy to find again.</p></div><button class="button primary" data-action="open-entry"><span>＋</span> Add transaction</button></div>
+          <div class="card activity-toolbar"><label class="search-field"><span>⌕</span><input id="searchInput" type="search" placeholder="Search merchant, category or tag" /></label><select id="categoryFilter" aria-label="Filter by category"><option value="">All categories</option></select><select id="accountFilter" aria-label="Filter by account"><option value="">All accounts</option></select><select id="tagFilter" aria-label="Filter by tag"><option value="">All tags</option></select><button id="clearFilters" class="filter-reset">Clear</button></div>
+          <div class="activity-summary"><span id="filteredCount">0 entries</span><span class="dot"></span><span id="filteredTotal">$0.00 out</span></div><div id="activityList" class="transaction-list full"></div>
+        </section>
+
+        <section id="budgets" class="view" aria-labelledby="budget-title">
+          <div class="page-heading split-heading"><div><p class="eyebrow">GIVE EVERY DOLLAR A JOB</p><h1 id="budget-title">Budgets</h1><p class="subtle">Set a thoughtful limit, then let Trellis keep the score.</p></div><button class="button primary" data-action="open-budget"><span>＋</span> New budget</button></div>
+          <div class="budget-highlight card"><div><p class="eyebrow">YOUR MONTHLY PLAN</p><h2 id="totalBudget">$0 planned</h2><p id="budgetHighlightCopy">Make space for the things that matter.</p></div><div class="budget-highlight-stats"><div><strong id="totalSpentOfBudget">$0.00</strong><span>spent</span></div><div class="soft-divider"></div><div><strong id="leftOfBudget">$0.00</strong><span>remaining</span></div></div></div>
+          <div id="budgetGrid" class="budget-grid"></div>
+          <section class="budget-tip"><span class="tip-orb">✦</span><div><p><strong>A calmer way to plan.</strong> Targets are flexible — update them any time. Based on your last 90 days, dining usually lands around <b id="diningSuggestion">$0</b>.</p></div></section>
+        </section>
+
+        <section id="insights" class="view" aria-labelledby="insights-title">
+          <div class="page-heading"><p class="eyebrow">LOOKING BACK, LOOKING AHEAD</p><h1 id="insights-title">Insights</h1><p class="subtle">A little perspective goes a long way.</p></div>
+          <div class="period-switch" role="tablist"><button class="period active" data-period="week">Week</button><button class="period" data-period="month">Month</button><button class="period" data-period="year">Year</button></div>
+          <div class="insights-main-grid"><article class="card trend-card"><div class="section-title"><div><p class="eyebrow">SPENDING TREND</p><h2 id="trendTitle">This week</h2></div><div class="legend"><span><i class="current"></i>Current</span><span><i class="previous"></i>Previous</span></div></div><div class="chart-total"><strong id="trendTotal">$0.00</strong><span id="trendCompare">— compared with before</span></div><div id="trendChart" class="trend-chart" aria-label="Spending trend chart"></div></article>
+            <article class="card category-card"><div class="section-title"><div><p class="eyebrow">WHERE IT WENT</p><h2>Top categories</h2></div></div><div class="category-insight"><div id="categoryDonut" class="donut"><div><strong id="donutTotal">$0</strong><span>spent</span></div></div><div id="categoryLegend" class="category-legend"></div></div></article></div>
+          <div class="insights-bottom-grid"><article class="card calendar-card"><div class="section-title"><div><p class="eyebrow">DAILY VIEW</p><h2 id="calendarTitle">August 2026</h2></div><button class="text-button" id="calendarMonthToggle">Month <span>⌄</span></button></div><div class="calendar-weekdays"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div id="calendarGrid" class="calendar-grid"></div><p class="calendar-note"><i></i> A fuller circle means a higher-spend day</p></article>
+            <article class="card export-card"><span class="export-art" aria-hidden="true">⇩</span><p class="eyebrow">YOUR DATA, YOURS</p><h2>Take it with you.</h2><p>Download a spreadsheet or make a complete local backup whenever you want.</p><div class="export-actions"><button class="button secondary" data-action="export-csv">Export CSV</button><button class="button ghost" data-action="backup-json">Backup</button></div></article></div>
+        </section>
+      </main>
+
+      <nav class="mobile-nav" aria-label="Primary navigation"><button class="nav-item active" data-view="overview"><span>⌂</span><small>Home</small></button><button class="nav-item" data-view="activity"><span>↕</span><small>Activity</small></button><button class="mobile-add" data-action="open-entry" aria-label="Add transaction">＋</button><button class="nav-item" data-view="budgets"><span>◒</span><small>Budgets</small></button><button class="nav-item" data-view="insights"><span>⌁</span><small>Insights</small></button></nav>
+    </div>
+
+    <div class="modal-backdrop" id="entryModal" aria-hidden="true"><section class="modal entry-modal" role="dialog" aria-modal="true" aria-labelledby="entry-title"><button class="modal-close" data-action="close-modal" aria-label="Close">×</button><div class="modal-heading"><p class="eyebrow">A MOMENT OF CLARITY</p><h2 id="entry-title">Add a transaction</h2><p id="entryCurrencyHint">Describe it naturally, or enter each detail yourself.</p></div><div class="entry-tabs"><button class="entry-tab active" data-entry-mode="natural">✦ Describe it</button><button class="entry-tab" data-entry-mode="manual">⌘ Fill it in</button></div><form id="naturalForm" class="entry-form natural-form"><label class="sentence-label" for="naturalInput">What happened?</label><textarea id="naturalInput" rows="3" placeholder="Dinner at Linden, $42 on Visa #date-night"></textarea><div id="parsePreview" class="parse-preview"><span class="parse-icon">✦</span><p>Tell me in your own words — I’ll sort the details.</p></div><button class="button primary wide" type="submit">Add to ledger <span>→</span></button><div class="sample-row"><span>Try one:</span><button type="button" class="sample-chip" data-sample="Coffee and a croissant, 8.40">Coffee + croissant</button><button type="button" class="sample-chip" data-sample="Uber to the office, 21 #work">Uber to work</button><button type="button" class="sample-chip" data-sample="Freelance payment 850">Freelance payment</button></div></form><form id="manualForm" class="entry-form manual-form hidden"><div class="form-row"><label>Description<input name="merchant" required placeholder="e.g. Corner Cafe" /></label><label>Amount<input name="amount" type="number" min="0.01" step="0.01" required placeholder="0.00" /></label></div><div class="form-row three"><label>Type<select name="type"><option value="expense">Expense</option><option value="income">Income</option></select></label><label>Category<select name="category" id="manualCategory"></select></label><label>Ledger<select name="account" id="manualAccount"></select></label></div><div class="form-row"><label>Date<input name="date" type="date" id="manualDate" required /></label><label>Tags <input name="tags" placeholder="work, travel" /></label></div><button class="button primary wide" type="submit">Add to ledger <span>→</span></button></form></section></div>
+
+    <div class="modal-backdrop" id="budgetModal" aria-hidden="true"><section class="modal budget-modal" role="dialog" aria-modal="true" aria-labelledby="budget-modal-title"><button class="modal-close" data-action="close-modal" aria-label="Close">×</button><div class="modal-heading"><p class="eyebrow">MAKE ROOM FOR WHAT MATTERS</p><h2 id="budget-modal-title">New budget</h2><p>Choose a category and a comfortable monthly target.</p></div><form id="budgetForm" class="entry-form"><div class="form-row"><label>Category<select name="category" id="budgetCategory"></select></label><label>Monthly target<input name="limit" type="number" min="1" step="1" placeholder="300" required /></label></div><button class="button primary wide" type="submit">Create budget <span>→</span></button></form></section></div>
+
+    <div class="modal-backdrop" id="settingsModal" aria-hidden="true"><section class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title"><button class="modal-close" data-action="close-modal" aria-label="Close">×</button><div class="modal-heading"><p class="eyebrow">YOUR SPACE</p><h2 id="settings-title">Settings & Account</h2><p>Everything stays in your browser until you export it.</p></div><div class="settings-section"><div class="settings-title-row"><h3>Active account</h3></div><div class="user-profile-settings"><div class="user-profile-info"><span class="avatar" id="settingsAvatar">U</span><div><strong id="settingsName">Account User</strong><small id="settingsEmail">user@account.com</small></div></div><button class="button secondary" data-action="sign-out">Sign Out / Switch Account</button></div></div><div class="settings-section"><div class="settings-title-row"><h3>Your ledger</h3></div><div id="accountsSettings" class="accounts-settings"></div><p class="settings-caption" id="currencyLockNote">All records use your selected currency.</p></div><div class="settings-section"><div class="settings-title-row"><h3>Quick actions</h3></div><div class="shortcut-grid"><button class="shortcut-tile" data-action="open-entry"><span>✦</span><b>Describe purchase</b><small>Type it naturally</small></button><button class="shortcut-tile" id="checkBudgetShortcut"><span>◒</span><b>Check a budget</b><small>Dining this month</small></button><button class="shortcut-tile" id="automationShortcut"><span>⌁</span><b>Weekly check-in</b><small>Monday morning</small></button></div></div><div class="settings-section danger-zone"><div><h3>Data controls</h3><p>Start with a fresh zero ledger, load sample preview data, or restore a backup.</p></div><div class="data-controls"><input id="restoreInput" class="hidden" type="file" accept="application/json,.json" /><button class="button ghost" id="resetFreshData">Start Fresh ($0 / ₹0)</button><button class="button ghost" id="loadSampleData">Load Sample Data</button><button class="button ghost" id="restoreData">Restore backup</button></div></div></section></div>
+    <div class="onboarding" id="onboarding" aria-hidden="true"><div class="onboarding-panel"><div class="onboarding-brand"><span class="brand-mark"><i></i><i></i><i></i></span> Trellis</div><div class="onboarding-progress"><i class="active" id="progressStep1"></i><i id="progressStep2"></i><i id="progressStep3"></i></div><section class="onboarding-step active" data-onboarding-step="identity"><p class="eyebrow">WELCOME TO YOUR PRIVATE LEDGER</p><h1>Create an <em>account</em></h1><p class="onboarding-copy">Sign up to create your personal account. Your workspace will start clean and ready for your real data.</p><form id="identityForm"><label>What is your full name?<input id="onboardingName" autocomplete="name" required placeholder="Enter your full name" /></label><label>Email address<input id="onboardingEmail" type="email" autocomplete="email" required placeholder="Enter your email address" /></label><button class="button primary wide" type="submit">Continue <span>→</span></button></form><div class="or-divider"><span>or</span></div><button id="googleSignIn" type="button" class="google-button"><b>G</b> Sign in with Google</button><p class="onboarding-small">Your profile & ledger data remain 100% private to your device.</p></section><section class="onboarding-step" data-onboarding-step="currency"><p class="eyebrow">ONE CLEAR VIEW OF YOUR MONEY</p><h1>Which currency do you <em>use every day?</em></h1><p class="onboarding-copy">All your balances, budgets, and entries will be recorded in this currency.</p><div class="currency-choices" id="currencyChoices"><button type="button" data-currency="INR"><strong>₹</strong><span>Indian Rupee<small>INR (₹)</small></span></button><button type="button" data-currency="USD"><strong>$</strong><span>US Dollar<small>USD ($)</small></span></button><button type="button" data-currency="EUR"><strong>€</strong><span>Euro<small>EUR (€)</small></span></button><button type="button" data-currency="GBP"><strong>£</strong><span>Pound Sterling<small>GBP (£)</small></span></button><button type="button" data-currency="JPY"><strong>¥</strong><span>Japanese Yen<small>JPY (¥)</small></span></button></div><button id="currencyContinue" type="button" class="button primary wide" disabled>Continue <span>→</span></button><button type="button" class="back-button" data-onboarding-back="identity">← Back</button></section><section class="onboarding-step" data-onboarding-step="finish"><p class="eyebrow">YOUR PRIVATE SPACE IS READY</p><h1>Welcome, <span id="onboardingFinishName">User</span>.</h1><div class="account-ready-card"><span class="ready-avatar" id="readyAvatar">U</span><div><strong id="readyName">Your account</strong><small id="readyEmail">email@domain.com</small></div><span class="ready-currency" id="readyCurrency">₹ INR</span></div><p class="onboarding-copy">Your ledger will start clean with <strong>₹0.00 / zero transactions</strong> in <strong id="readyCurrencyName">Indian Rupees</strong>.</p><button id="createLocalAccount" type="button" class="button primary wide">Create Account & Enter Workspace <span>→</span></button><button type="button" class="back-button" data-onboarding-back="currency">← Back</button></section></div></div>
+    <div class="toast" id="toast" role="status"></div>
+    <script src="app.js?v=2"></script>
+  </body>
+</html>
