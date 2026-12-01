@@ -51,7 +51,12 @@
   const $ = (selector, parent = document) => parent.querySelector(selector);
   const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector)];
 
-  const isoDate = (date) => date.toISOString().slice(0, 10);
+  const isoDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
   const addDays = (count, source = new Date()) => {
     const date = new Date(source);
     date.setDate(date.getDate() + count);
@@ -62,7 +67,15 @@
   const monthKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
   const currentMonthKey = () => monthKey(new Date());
 
-  let userAccount = JSON.parse(localStorage.getItem(ACCOUNT_STORAGE_KEY) || 'null');
+  function loadAccount() {
+    try {
+      return JSON.parse(localStorage.getItem(ACCOUNT_STORAGE_KEY) || 'null');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  let userAccount = loadAccount();
   let pendingOnboarding = { name: '', email: '', currency: 'INR' };
 
   function getUserCurrency() {
@@ -112,8 +125,6 @@
   function makeDemoData(currency = getUserCurrency()) {
     const today = new Date();
     const day = (offset) => addDays(offset, today);
-    const previousMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-    const oldDay = (offset) => addDays(offset, previousMonth);
     const mult = CURRENCY_MULTIPLIERS[currency] || 1;
 
     return {
@@ -146,6 +157,7 @@
 
   let state = loadData();
   let insightPeriod = 'week';
+  let editingTxId = null;
   let toastTimer;
 
   function persist() {
@@ -524,6 +536,15 @@
     return patterns.find(([, pattern]) => pattern.test(lower))?.[0] || 'Other';
   }
 
+  function matchAccountInText(lower) {
+    return state.accounts.find((acc) => {
+      const name = acc.name.toLowerCase();
+      if (lower.includes(name)) return true;
+      const firstWord = name.split(/\s+/)[0];
+      return firstWord.length >= 3 && new RegExp(`\\b${firstWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(lower);
+    }) || state.accounts[0];
+  }
+
   function parseNaturalEntry(sentence) {
     const text = sentence.trim(); const lower = text.toLowerCase();
     const curr = getUserCurrency();
@@ -531,12 +552,12 @@
     const amountText = currencyMatch ? (currencyMatch[2] || currencyMatch[1]) : '';
     let amount = Number(String(amountText).replace(/,/g, '')) || 0;
     const type = /salary|freelance|invoice|payment from|got paid|refund|income|paycheck/.test(lower) ? 'income' : 'expense';
-    const account = accountById('everyday');
+    const account = matchAccountInText(lower);
     const tags = [...text.matchAll(/#([\w-]+)/g)].map((match) => match[1].toLowerCase());
     const stripped = text
       .replace(/([$€£₹¥])\s*[\d,]+(?:\.\d{1,2})?|\b[\d,]+(?:\.\d{1,2})?\s*(?:usd|eur|gbp|inr|jpy)\b/ig, '')
       .replace(/#[-\w]+/g, '')
-      .replace(/\b(on|with|from|at|for|to)\s+(?:my\s+)?(?:visa|mastercard|sage card|card|everyday|travel wallet)\b/ig, '')
+      .replace(/\b(on|with|from|at|for|to)\s+(?:my\s+)?(?:visa|mastercard|sage card|card|everyday|travel wallet|savings|main account|digital wallet)\b/ig, '')
       .replace(/^(i\s+)?(?:paid|spent|bought|had|got|received)\s+/i, '')
       .replace(/\b(?:a|an|the)\b/ig, '')
       .replace(/[;]+/g, ' ')
@@ -565,6 +586,44 @@
     transaction.currency = getUserCurrency();
     state.transactions.push({ ...transaction, id: uid(), tags: [...new Set((transaction.tags || []).filter(Boolean))] });
     persist(); renderAll(); closeAllModals(); showToast(`${transaction.type === 'income' ? 'Income' : 'Expense'} added to your ledger.`); return true;
+  }
+
+  function setEntryMode(mode) {
+    $$('.entry-tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.entryMode === mode));
+    $('#naturalForm')?.classList.toggle('hidden', mode !== 'natural');
+    $('#manualForm')?.classList.toggle('hidden', mode !== 'manual');
+  }
+
+  function openEntryModal(txId = null) {
+    const form = $('#manualForm');
+    const title = $('#entry-title');
+    const submitBtn = $('#manualSubmitBtn');
+    const deleteBtn = $('#deleteTxBtn');
+    const tx = txId ? state.transactions.find((item) => item.id === txId) : null;
+
+    editingTxId = tx ? tx.id : null;
+    if (form) {
+      form.reset();
+      if (tx) {
+        form.elements.merchant.value = tx.merchant;
+        form.elements.amount.value = tx.amount;
+        form.elements.type.value = tx.type;
+        form.elements.category.value = tx.category === 'Income' ? 'Other' : tx.category;
+        form.elements.account.value = accountById(tx.accountId).id;
+        form.elements.date.value = tx.date;
+        form.elements.tags.value = (tx.tags || []).join(', ');
+      } else if ($('#manualDate')) {
+        $('#manualDate').value = isoDate(new Date());
+      }
+    }
+
+    if (title) title.textContent = tx ? 'Edit transaction' : 'Add a transaction';
+    if (submitBtn) submitBtn.innerHTML = tx ? 'Save changes <span>→</span>' : 'Add to ledger <span>→</span>';
+    if (deleteBtn) deleteBtn.classList.toggle('hidden', !tx);
+
+    setEntryMode(tx ? 'manual' : 'natural');
+    openModal('entryModal');
+    if (!tx) $('#naturalInput')?.focus();
   }
 
   function openModal(id) {
@@ -601,7 +660,11 @@
     showToast('Your CSV export is ready.');
   }
 
-  function backupJson() { downloadFile(`trellis-backup-${isoDate(new Date())}.json`, JSON.stringify(state, null, 2), 'application/json'); showToast('A complete local backup is ready.'); }
+  function backupJson() {
+    const payload = { ...state, userAccount };
+    downloadFile(`trellis-backup-${isoDate(new Date())}.json`, JSON.stringify(payload, null, 2), 'application/json');
+    showToast('A complete local backup is ready.');
+  }
 
   function editBudget(budgetId) {
     const budget = state.budgets.find((item) => item.id === budgetId); if (!budget) return;
@@ -671,7 +734,7 @@
       if (backStep) { showOnboardingStep(backStep); return; }
 
       if (!action) return;
-      if (action === 'open-entry') { $('#naturalInput')?.focus(); openModal('entryModal'); }
+      if (action === 'open-entry') { openEntryModal(); }
       if (action === 'open-budget') { openModal('budgetModal'); }
       if (action === 'open-settings') { openModal('settingsModal'); }
       if (action === 'close-modal') { closeAllModals(); }
@@ -712,9 +775,7 @@
 
     // Entry tabs
     $$('.entry-tab').forEach((tab) => tab.addEventListener('click', () => {
-      $$('.entry-tab').forEach((other) => other.classList.toggle('active', other === tab));
-      $('#naturalForm')?.classList.toggle('hidden', tab.dataset.entryMode !== 'natural');
-      $('#manualForm')?.classList.toggle('hidden', tab.dataset.entryMode !== 'manual');
+      setEntryMode(tab.dataset.entryMode);
     }));
 
     $('#naturalForm')?.addEventListener('submit', (event) => {
@@ -732,7 +793,7 @@
       event.preventDefault();
       const fields = new FormData(event.currentTarget);
       const account = accountById(fields.get('account'));
-      if (addTransaction({
+      const entryData = {
         merchant: String(fields.get('merchant') || '').trim(),
         amount: Number(fields.get('amount')),
         currency: getUserCurrency(),
@@ -741,7 +802,28 @@
         type: fields.get('type'),
         date: fields.get('date'),
         tags: String(fields.get('tags') || '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean)
-      })) event.currentTarget.reset();
+      };
+      if (!entryData.amount || entryData.amount <= 0) { showToast('Add an amount to save this entry.'); return; }
+
+      if (editingTxId) {
+        const index = state.transactions.findIndex((item) => item.id === editingTxId);
+        if (index !== -1) {
+          state.transactions[index] = { ...state.transactions[index], ...entryData };
+          editingTxId = null;
+          persist(); renderAll(); closeAllModals(); showToast('Transaction updated.');
+        }
+        return;
+      }
+
+      if (addTransaction(entryData)) event.currentTarget.reset();
+    });
+
+    $('#deleteTxBtn')?.addEventListener('click', () => {
+      if (!editingTxId) return;
+      if (!window.confirm('Delete this transaction from your ledger?')) return;
+      state.transactions = state.transactions.filter((item) => item.id !== editingTxId);
+      editingTxId = null;
+      persist(); renderAll(); closeAllModals(); showToast('Entry removed.');
     });
 
     $('#budgetForm')?.addEventListener('submit', (event) => {
@@ -775,6 +857,33 @@
       }
     });
 
+    $('#toggleAccountForm')?.addEventListener('click', () => {
+      const form = $('#addAccountForm');
+      if (!form) return;
+      form.classList.toggle('hidden');
+      if (!form.classList.contains('hidden')) form.elements.name?.focus();
+    });
+
+    $('#addAccountForm')?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const fields = new FormData(event.currentTarget);
+      const name = String(fields.get('name') || '').trim();
+      const openingBalance = Number(fields.get('openingBalance')) || 0;
+      if (!name) { showToast('Enter an account name.'); return; }
+      state.accounts.push({
+        id: uid(),
+        name,
+        currency: getUserCurrency(),
+        openingBalance,
+        color: ACCOUNT_COLORS[state.accounts.length % ACCOUNT_COLORS.length]
+      });
+      persist();
+      renderAll();
+      event.currentTarget.reset();
+      event.currentTarget.classList.add('hidden');
+      showToast(`${name} added to your ledger.`);
+    });
+
     $('#restoreData')?.addEventListener('click', () => $('#restoreInput')?.click());
     $('#restoreInput')?.addEventListener('change', (event) => {
       const [file] = event.target.files;
@@ -785,7 +894,17 @@
           const restored = JSON.parse(reader.result);
           if (!Array.isArray(restored.accounts) || !Array.isArray(restored.transactions) || !Array.isArray(restored.budgets)) throw new Error('Invalid backup');
           if (!window.confirm('Replace current local ledger with this backup?')) return;
-          state = restored; persist(); renderAll(); closeAllModals(); showToast('Backup restored.');
+          const { userAccount: restoredAccount, ...ledgerState } = restored;
+          state = ledgerState;
+          if (restoredAccount && restoredAccount.currency) {
+            userAccount = restoredAccount;
+            localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(userAccount));
+          } else if (userAccount && restored.profile?.baseCurrency) {
+            userAccount.currency = restored.profile.baseCurrency;
+            userAccount.currencySymbol = CURRENCY_SYMBOLS[userAccount.currency] || '₹';
+            localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify(userAccount));
+          }
+          persist(); renderAll(); closeAllModals(); showToast('Backup restored.');
         } catch (_) { showToast('Selected file is not a valid Trellis backup.'); }
       };
       reader.readAsText(file);
@@ -796,8 +915,9 @@
     $('#automationShortcut')?.addEventListener('click', () => {
       const btn = $('#automationShortcut');
       if (btn) {
-        btn.classList.toggle('is-active');
-        showToast(btn.classList.contains('is-active') ? 'Monday check-in is now on.' : 'Monday check-in is paused.');
+        const active = btn.classList.toggle('is-active');
+        localStorage.setItem('trellis-weekly-checkin', active ? '1' : '0');
+        showToast(active ? 'Monday check-in is now on.' : 'Monday check-in is paused.');
       }
     });
 
@@ -823,10 +943,7 @@
 
     $('#activityList')?.addEventListener('click', (event) => {
       const row = event.target.closest('[data-tx-id]');
-      if (row) {
-        const tx = state.transactions.find((item) => item.id === row.dataset.txId);
-        if (tx) showToast(`${tx.merchant} · ${formatMoney(tx.amount, tx.currency)} · ${accountById(tx.accountId).name}`);
-      }
+      if (row) openEntryModal(row.dataset.txId);
     });
 
     // --- ONBOARDING EVENT HANDLERS ---
@@ -899,6 +1016,7 @@
     const today = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
     if ($('#todayLabel')) $('#todayLabel').textContent = today;
     if (localStorage.getItem('trellis-theme') === 'dark') document.body.classList.add('dark');
+    if (localStorage.getItem('trellis-weekly-checkin') === '1') $('#automationShortcut')?.classList.add('is-active');
 
     bindEvents();
 
